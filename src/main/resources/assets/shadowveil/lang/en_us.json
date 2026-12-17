@@ -1,0 +1,44 @@
+{
+	"key.categories.shadowveil": "Shadow Veil",
+	"key.shadowveil.toggle": "Shadow Form (Enter / Exit / Dive)",
+	"key.shadowveil.morph": "Cycle Shadow Morph",
+
+	"shadowveil.morph.player": "Shadow",
+	"shadowveil.morph.bat": "Shadow Bat",
+	"shadowveil.morph.spider": "Shadow Spider",
+	"shadowveil.morph.enderman": "Shadow Enderman",
+
+	"shadowveil.phase.none": "Normal",
+	"shadowveil.phase.entering": "Entering",
+	"shadowveil.phase.active": "Shadow",
+	"shadowveil.phase.exiting": "Exiting",
+
+	"shadowveil.hud.stamina": "Shadow Stamina %s%%",
+	"shadowveil.hud.morph": "Form: %s",
+	"shadowveil.hud.hint": "[V] Exit Shadow   [G] Change Form   [Ctrl] Shadow Sprint",
+	"shadowveil.hud.low_stamina": "LOW STAMINA!",
+
+	"shadowveil.message.need_ground": "You must be standing on the ground to sink into the shadows.",
+	"shadowveil.message.not_enough_stamina": "Not enough shadow stamina (need %s).",
+	"shadowveil.message.entering": "You sink into the shadows...",
+	"shadowveil.message.dive": "Sprint Dive! You plunge into the ground...",
+	"shadowveil.message.entered": "Shadow Form activated. [G] Morph  [Ctrl] Shadow Sprint  [V] Exit",
+	"shadowveil.message.exiting": "You rise from the shadows...",
+	"shadowveil.message.exited": "Shadow Form deactivated.",
+	"shadowveil.message.stamina_depleted": "Shadow stamina depleted! You are forced out of the shadows.",
+	"shadowveil.message.morph_only_shadow": "You must be in Shadow Form to change form.",
+	"shadowveil.message.morph_changed": "Shadow form: %s",
+
+	"shadowveil.message.command.player_only": "This command can only be used by a player.",
+	"shadowveil.message.command.already_shadow": "You are already in Shadow Form.",
+	"shadowveil.message.command.not_shadow": "You are not in Shadow Form.",
+	"shadowveil.message.command.entered": "Entered Shadow Form.",
+	"shadowveil.message.command.exited": "Exited Shadow Form.",
+	"shadowveil.message.command.morph": "Shadow form set to %s.",
+	"shadowveil.message.command.unknown_morph": "Unknown form: %s",
+	"shadowveil.message.command.stamina": "Shadow stamina set to %s.",
+	"shadowveil.message.command.auto": "Automatic sprint dive %s.",
+	"shadowveil.message.command.auto_on": "enabled",
+	"shadowveil.message.command.auto_off": "disabled",
+	"shadowveil.message.command.status": "Mode: %s | Form: %s | Stamina: %s/100 | Auto Dive: %s"
+}

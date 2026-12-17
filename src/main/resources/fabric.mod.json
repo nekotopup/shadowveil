@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "shadowveil",
+	"version": "${version}",
+	"name": "Shadow Veil",
+	"description": "Enter a shadow form beneath the surface, morph into shadow creatures, dive into the ground while sprinting and manage your shadow stamina.",
+	"authors": [
+		"nekotopup"
+	],
+	"contact": {
+		"sources": "https://github.com/nekotopup/shadowveil"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/shadowveil/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.nekotopup.shadowveil.ShadowVeil"
+		],
+		"client": [
+			"com.nekotopup.shadowveil.client.ShadowVeilClient"
+		]
+	},
+	"mixins": [
+		"shadowveil.mixins.json",
+		{
+			"config": "shadowveil.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.1",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "com.nekotopup.shadowveil.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"EntityMixin",
+		"PlayerEntityMixin",
+		"ServerPlayNetworkHandlerMixin",
+		"TargetPredicateMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

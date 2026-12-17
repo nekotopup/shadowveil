@@ -1,0 +1,20 @@
+{
+	"required": true,
+	"package": "com.nekotopup.shadowveil.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"BackgroundRendererMixin",
+		"ClientPlayerEntityMixin",
+		"GameRendererMixin",
+		"InGameHudMixin",
+		"KeyboardInputMixin",
+		"PlayerEntityRendererMixin",
+		"WorldRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
