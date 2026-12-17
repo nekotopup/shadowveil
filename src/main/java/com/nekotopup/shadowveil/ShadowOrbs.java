@@ -50,7 +50,7 @@ public final class ShadowOrbs {
 			return;
 		}
 		Entity attacker = source.getAttacker();
-		if (!(attacker instanceof PlayerEntity player) || !ShadowVeilState.isShadowed(player)) {
+		if (!(attacker instanceof PlayerEntity player) || player.isSpectator() || !player.isAlive()) {
 			return;
 		}
 		if (entity.getType() == EntityType.ARMOR_STAND) {

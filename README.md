@@ -14,8 +14,15 @@ Mod Fabric untuk **Minecraft Java 1.21.1** yang membawa pemain masuk ke **Mode B
   - **Kelelawar Bayangan** — model kelelawar dengan animasi kepakan sayap
   - **Laba-laba Bayangan** — model laba-laba dengan animasi kaki berjalan
   - **Enderman Bayangan** — model enderman tinggi dengan animasi berjalan
-  Semua wujud dirender gelap (ungu-hitam) dan emissive agar terlihat di dalam kegelapan.
+  Semua wujud dirender gelap (ungu-hitam) dan emissive agar terlihat di dalam kegelapan. Badan pemain di-set **invisible** selama Mode Bayangan; yang terlihat hanya model morph tersebut.
+- **Mengikuti Anak Tangga** — tubuh bayangan selalu tepat 1 blok di bawah permukaan tempat pemain berdiri. Kalau pemain berjalan ke blok yang 1 blok lebih tinggi, bayangan ikut naik 1 blok (maks. 1 blok per tick, jadi halus).
 - **Sprint Dive + Stamina** — saat berlari (sprint) di permukaan dengan stamina cukup, pemain otomatis menyelam ke dalam tanah (setelah ±0,4 detik sprint). Bisa juga tekan `V` saat sprint untuk menyelam. Stamina berkurang saat menyelam, saat berada di Mode Bayangan, dan lebih cepat lagi saat menahan `Ctrl` (Shadow Sprint). Jika stamina habis, pemain otomatis terlempar keluar dari bayangan dan harus menunggu stamina pulih.
+- **Skill Tree Bayangan (`K`)** — tekan `K` untuk membuka layar Skill Tree. Ada 3 skill, masing-masing maksimal level 3, tiap level butuh 1 Esensi Bayangan:
+  - **Vitalitas Bayangan** — +25 stamina bayangan maksimal per level.
+  - **Kecepatan Bayangan** — +12% kecepatan gerak bayangan per level.
+  - **Resonansi Bayangan** — +1,5 blok radius serap orb per level.
+  Tombol **Reset Skills** mengembalikan semua esensi yang sudah dipakai.
+- **Orb Bayangan Hitam** — setiap kali pemain membunuh mob, muncul **orb bayangan hitam** (kepulan asap hitam berputar) di lokasi mob mati. Dekati orb lalu tekan `V` (di permukaan) atau klik kanan item **Shadow Orb** untuk menyerapnya secara manual. Tiap orb memberi 1 Esensi Bayangan untuk menaikkan skill. Orb hilang setelah 30 detik. Item Shadow Orb bisa didapat lewat `/shadowveil orbitem`.
 - **Perlindungan Mode Bayangan** — kebal damage (kecuali void & `/kill`), tidak bisa ditargetkan mob, tidak tenggelam/terbakar/tercekik di dalam blok, dan tidak bisa berinteraksi dengan blok/entity selama menjadi bayangan.
 - **Multiplayer-friendly** — state disinkronkan lewat vanilla tracked data + payload Fabric, sehingga pemain lain juga melihat bentuk bayangan dan morph Anda (saat terlihat).
 
@@ -23,9 +30,11 @@ Mod Fabric untuk **Minecraft Java 1.21.1** yang membawa pemain masuk ke **Mode B
 
 | Tombol | Aksi |
 |---|---|
-| `V` | Masuk ke Mode Bayangan (butuh stamina ≥ 25) / Keluar dari Mode Bayangan. Saat sprint di permukaan, `V` langsung melakukan Sprint Dive. |
+| `V` | Masuk ke Mode Bayangan (butuh stamina ≥ 25) / Keluar dari Mode Bayangan. Saat sprint di permukaan, `V` langsung melakukan Sprint Dive. Di permukaan saat dekat orb bayangan hitam, `V` menyerap orb. |
 | `G` | Ganti bentuk morph (Bayangan → Kelelawar → Laba-laba → Enderman) saat di Mode Bayangan. |
-| `Ctrl` (Sprint) | Di permukaan: otomatis Sprint Dive setelah sprint sebentar. Di Mode Bayangan: Shadow Sprint (stamina lebih cepat habis, suara detak jantung). |
+| `K` | Buka layar Skill Tree Bayangan (klik kartu skill untuk upgrade, tombol Reset untuk refund). |
+| `Ctrl` (Sprint) | Di permukaan: otomatis Sprint Dive setelah sprint sebentar. Di Mode Bayangan: Shadow Sprint (stamina lebih cepat habis). |
+| Klik kanan **Shadow Orb** | Menyerap orb bayangan hitam di dekat pemain (sama seperti `V` di permukaan). |
 
 Tombol bisa diubah di **Options → Controls → Shadow Veil**.
 
@@ -36,8 +45,13 @@ Semua perintah memerlukan permission level 0 (pemain biasa) dan hanya untuk pema
 - `/shadowveil status` — lihat mode, bentuk, stamina, dan status auto dive.
 - `/shadowveil enter` / `/shadowveil exit` / `/shadowveil toggle` — paksa masuk/keluar Mode Bayangan (tanpa biaya stamina).
 - `/shadowveil morph <player|shadow|bat|spider|enderman>` — atur bentuk bayangan.
-- `/shadowveil stamina <0-100>` — atur stamina bayangan.
+- `/shadowveil stamina <0-200>` — atur stamina bayangan.
 - `/shadowveil auto <on|off>` — aktif/nonaktifkan sprint dive otomatis.
+- `/shadowveil essence <jumlah>` — atur Esensi Bayangan (untuk testing skill tree).
+- `/shadowveil upgrade <0-2>` — naikkan skill langsung (0 Vitalitas, 1 Kecepatan, 2 Resonansi).
+- `/shadowveil orb` — spawn orb bayangan hitam di posisi pemain (untuk testing).
+- `/shadowveil absorb` — serap orb di dekat pemain.
+- `/shadowveil orbitem` — beri item Shadow Orb.
 
 ## Stamina
 
