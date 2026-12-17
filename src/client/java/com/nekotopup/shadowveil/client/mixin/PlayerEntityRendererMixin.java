@@ -16,7 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerEntityRenderer.class)
 public abstract class PlayerEntityRendererMixin {
 	/**
-	 * Replaces the vanilla player model with the current shadow morph while in the shadow form.
+	 * While the player is in the shadow form (pixels: entering, active, exiting) the vanilla
+	 * player model is replaced with the current shadow morph. The player entity itself is marked
+	 * invisible on the server, so the shadow is only ever seen through this renderer.
 	 */
 	@Inject(
 		method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
@@ -32,10 +34,10 @@ public abstract class PlayerEntityRendererMixin {
 		int light,
 		CallbackInfo ci
 	) {
-		MorphType morph = ShadowVeilState.getMorph(player);
-		if (morph == MorphType.NONE) {
+		if (!ShadowVeilState.isShadowed(player)) {
 			return;
 		}
+		MorphType morph = ShadowVeilState.getMorph(player);
 		ci.cancel();
 		ShadowMorphRenderer.render(MinecraftClient.getInstance(), player, morph, tickDelta, matrices, vertexConsumers);
 	}

@@ -1,8 +1,12 @@
 package com.nekotopup.shadowveil.client;
 
+import com.nekotopup.shadowveil.ShadowKeys;
 import com.nekotopup.shadowveil.ShadowPhase;
+import com.nekotopup.shadowveil.ShadowSurface;
 import com.nekotopup.shadowveil.ShadowVeilState;
+import com.nekotopup.shadowveil.client.screen.ShadowSkillScreen;
 import com.nekotopup.shadowveil.net.ShadowActionC2SPayload;
+import com.nekotopup.shadowveil.net.ShadowOrbDataPayload;
 import com.nekotopup.shadowveil.net.ShadowSyncS2CPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -23,6 +27,7 @@ import org.lwjgl.glfw.GLFW;
 public final class ShadowVeilClient implements ClientModInitializer {
 	public static KeyBinding shadowKey;
 	public static KeyBinding morphKey;
+	public static KeyBinding skillsKey;
 
 	private boolean sprintPrev = false;
 	private boolean perspectiveSwitched = false;
@@ -31,19 +36,28 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		shadowKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-			"key.shadowveil.toggle", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.shadowveil"
+			ShadowKeys.TOGGLE, InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_V, ShadowKeys.CATEGORY
 		));
 		morphKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-			"key.shadowveil.morph", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.shadowveil"
+			ShadowKeys.MORPH, InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, ShadowKeys.CATEGORY
+		));
+		skillsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+			ShadowKeys.SKILLS, InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, ShadowKeys.CATEGORY
 		));
 
 		ClientPlayNetworking.registerGlobalReceiver(ShadowSyncS2CPayload.ID, (payload, context) -> {
 			ShadowClientState.stamina = payload.stamina();
+			ShadowClientState.maxStamina = payload.maxStamina();
 			ShadowClientState.autoDive = payload.autoDive();
+			ShadowClientState.essence = payload.essence();
+		});
+		ClientPlayNetworking.registerGlobalReceiver(ShadowOrbDataPayload.ID, (payload, context) -> {
+			ShadowOrbRenderer.setOrbs(payload);
 		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ShadowClientState.reset();
+			ShadowOrbRenderer.clear();
 			this.perspectiveSwitched = false;
 		});
 
@@ -53,7 +67,13 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	private void onEndTick(MinecraftClient client) {
 		if (client.player == null || client.getNetworkHandler() == null) {
 			ShadowClientState.reset();
+			ShadowOrbRenderer.clear();
 			return;
+		}
+		while (skillsKey.wasPressed()) {
+			if (client.currentScreen == null) {
+				client.setScreen(new ShadowSkillScreen());
+			}
 		}
 		while (shadowKey.wasPressed()) {
 			sendAction(ShadowActionC2SPayload.ACTION_TOGGLE, false);
@@ -67,6 +87,7 @@ public final class ShadowVeilClient implements ClientModInitializer {
 			sendAction(ShadowActionC2SPayload.ACTION_SET_SPRINT, sprinting);
 		}
 		ShadowClientState.tick(client);
+		ShadowOrbRenderer.tick(client);
 		updatePerspective(client);
 		if (ShadowClientState.phase == ShadowPhase.ACTIVE) {
 			applyShadowMovement(client, client.player);
@@ -100,9 +121,8 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	}
 
 	/**
-	 * Entering / exiting: the body follows the eased depth interpolation, X/Z stay still.
-	 * Entering goes from the entry height to entryY - 1; exiting goes from wherever the shadow
-	 * currently is back to entryY. Both use the recorded entry Y only, never the heightmap.
+	 * Entering / exiting: eased vertical interpolation. Entering goes from the entry surface step
+	 * to one block below it; exiting goes from the current body Y back to the surface step.
 	 */
 	private static void applyTransitionDepth(MinecraftClient client, ClientPlayerEntity player) {
 		if (ShadowClientState.phase == ShadowPhase.NONE) {
@@ -113,9 +133,9 @@ public final class ShadowVeilClient implements ClientModInitializer {
 			float progress = ShadowVeilState.easeInQuad(
 				ShadowVeilState.enterProgress(ShadowClientState.phaseTicks, ShadowVeilState.EXIT_TICKS)
 			);
-			target = MathHelper.lerp(progress, ShadowClientState.exitStartY, ShadowClientState.entryY);
+			target = MathHelper.lerp(progress, ShadowClientState.exitStartY, ShadowClientState.surfaceY);
 		} else {
-			double deep = ShadowVeilState.shadowY(ShadowClientState.entryY);
+			double deep = ShadowClientState.surfaceY - ShadowVeilState.SHADOW_DEPTH;
 			float progress = ShadowVeilState.easeOutQuad(
 				ShadowVeilState.enterProgress(ShadowClientState.phaseTicks, ShadowVeilState.ENTER_TICKS)
 			);
@@ -126,9 +146,10 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	}
 
 	/**
-	 * Active shadow form: WASD moves horizontally through blocks while the body stays at the fixed
-	 * shadow Y (exactly one block below where the player stood when entering). Holding sprint
-	 * speeds the shadow up (the server drains extra stamina while sprint is held).
+	 * Active shadow form: WASD moves horizontally through blocks. The body stays exactly one block
+	 * below the current surface step: walking onto a block that is one block higher raises the
+	 * shadow by one block too (smoothly, max 1 block per tick). Skill level "Swiftness" raises the
+	 * horizontal speed; holding sprint raises it further (the server drains extra stamina).
 	 */
 	private static void applyShadowMovement(MinecraftClient client, ClientPlayerEntity player) {
 		GameOptions options = client.options;
@@ -136,7 +157,13 @@ public final class ShadowVeilClient implements ClientModInitializer {
 		double strafe = (options.leftKey.isPressed() ? 1.0 : 0.0) - (options.rightKey.isPressed() ? 1.0 : 0.0);
 		boolean sprint = options.sprintKey.isPressed();
 
-		double speed = sprint ? 0.5 : 0.28;
+		World world = player.getEntityWorld();
+		ShadowClientState.surfaceY = ShadowSurface.nextSurface(
+			world, player.getX(), player.getZ(), ShadowClientState.surfaceY
+		);
+		double targetY = ShadowClientState.surfaceY - ShadowVeilState.SHADOW_DEPTH;
+
+		double speed = (sprint ? 0.5 : 0.28) * ShadowClientState.getSpeedMultiplier(client);
 		double sin = Math.sin(Math.toRadians(player.getYaw()));
 		double cos = Math.cos(Math.toRadians(player.getYaw()));
 		double vx = -sin * forward + cos * strafe;
@@ -147,7 +174,7 @@ public final class ShadowVeilClient implements ClientModInitializer {
 			vz = vz / length * speed;
 		}
 
-		player.setPosition(player.getX(), ShadowVeilState.shadowY(ShadowClientState.entryY), player.getZ());
+		player.setPosition(player.getX(), targetY, player.getZ());
 		player.setVelocity(vx, 0.0, vz);
 		player.setOnGround(false);
 		player.fallDistance = 0.0F;

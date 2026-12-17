@@ -10,6 +10,8 @@ public record ShadowActionC2SPayload(byte action, boolean flag) implements Custo
 	public static final byte ACTION_TOGGLE = 0;
 	public static final byte ACTION_CYCLE_MORPH = 1;
 	public static final byte ACTION_SET_SPRINT = 2;
+	/** Absorb shadow orbs on the surface (right click with the shadow orb item). */
+	public static final byte ACTION_ABSORB = 3;
 
 	public static final CustomPayload.Id<ShadowActionC2SPayload> ID = new CustomPayload.Id<>(
 		Identifier.of(ShadowVeil.MOD_ID, "action")

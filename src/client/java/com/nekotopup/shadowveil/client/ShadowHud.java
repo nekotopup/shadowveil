@@ -10,7 +10,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * Black vignette while shadowed plus the shadow stamina HUD.
+ * HUD: shadow stamina bar, essence counter, morph name and low stamina warning. No vignette.
  */
 public final class ShadowHud {
 	private static final int BAR_WIDTH = 120;
@@ -30,7 +30,8 @@ public final class ShadowHud {
 		int height = context.getScaledWindowHeight();
 
 		float stamina = ShadowClientState.stamina;
-		if (phase != ShadowPhase.NONE || stamina < ShadowVeilState.MAX_STAMINA - 0.5F) {
+		float maxStamina = Math.max(1.0F, ShadowClientState.maxStamina);
+		if (phase != ShadowPhase.NONE || stamina < maxStamina - 0.5F || ShadowClientState.essence > 0.5F) {
 			if (phase != ShadowPhase.NONE) {
 				Text morphLabel = Text.translatable(ShadowClientState.getMorph(client).getTranslationKey());
 				context.drawTextWithShadow(textRenderer, Text.translatable("shadowveil.hud.morph", morphLabel), 8, 6, 0xFFC9B8FF);
@@ -40,13 +41,26 @@ public final class ShadowHud {
 			int barX = 8;
 			int barY = 20;
 			context.fill(barX, barY, barX + BAR_WIDTH, barY + BAR_HEIGHT, 0x88000000);
-			int filled = MathHelper.ceil(stamina / ShadowVeilState.MAX_STAMINA * (float) BAR_WIDTH);
+			int filled = MathHelper.ceil(stamina / maxStamina * (float) BAR_WIDTH);
 			int color = stamina < ShadowVeilState.DIVE_COST ? 0xFFFF5555 : 0xFF9A5BFF;
 			if (filled > 0) {
 				context.fill(barX, barY, barX + filled, barY + BAR_HEIGHT, color);
 			}
 			context.drawBorder(barX - 1, barY - 1, BAR_WIDTH + 2, BAR_HEIGHT + 2, 0x66220044);
-			context.drawTextWithShadow(textRenderer, Text.translatable("shadowveil.hud.stamina", (int) stamina), barX, barY + BAR_HEIGHT + 3, 0xFFC8B6FF);
+			context.drawTextWithShadow(
+				textRenderer,
+				Text.translatable("shadowveil.hud.stamina", (int) stamina + "/" + (int) maxStamina),
+				barX,
+				barY + BAR_HEIGHT + 3,
+				0xFFC8B6FF
+			);
+			context.drawTextWithShadow(
+				textRenderer,
+				Text.translatable("shadowveil.hud.essence", (int) ShadowClientState.essence),
+				barX,
+				barY + BAR_HEIGHT + 13,
+				0xFF9A6AD8
+			);
 		}
 
 		if (phase == ShadowPhase.ACTIVE && stamina < ShadowVeilState.DIVE_COST && (player.age / 10) % 2 == 0) {
