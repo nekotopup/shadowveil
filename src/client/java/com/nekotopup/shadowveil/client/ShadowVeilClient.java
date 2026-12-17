@@ -11,9 +11,12 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import org.lwjgl.glfw.GLFW;
 
 public final class ShadowVeilClient implements ClientModInitializer {
@@ -21,6 +24,8 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	public static KeyBinding morphKey;
 
 	private boolean sprintPrev = false;
+	private boolean perspectiveSwitched = false;
+	private Perspective savedPerspective = Perspective.FIRST_PERSON;
 
 	@Override
 	public void onInitializeClient() {
@@ -36,27 +41,37 @@ public final class ShadowVeilClient implements ClientModInitializer {
 			ShadowClientState.autoDive = payload.autoDive();
 		});
 
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ShadowClientState.reset());
-
-		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (client.player == null || client.getNetworkHandler() == null) {
-				ShadowClientState.reset();
-				return;
-			}
-			while (shadowKey.wasPressed()) {
-				sendAction(ShadowActionC2SPayload.ACTION_TOGGLE, false);
-			}
-			while (morphKey.wasPressed()) {
-				sendAction(ShadowActionC2SPayload.ACTION_CYCLE_MORPH, false);
-			}
-			boolean sprinting = client.options.sprintKey.isPressed();
-			if (sprinting != sprintPrev) {
-				sprintPrev = sprinting;
-				sendAction(ShadowActionC2SPayload.ACTION_SET_SPRINT, sprinting);
-			}
-			ShadowClientState.tick(client);
-			applyClientDepth(client);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ShadowClientState.reset();
+			this.perspectiveSwitched = false;
 		});
+
+		ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
+	}
+
+	private void onEndTick(MinecraftClient client) {
+		if (client.player == null || client.getNetworkHandler() == null) {
+			ShadowClientState.reset();
+			return;
+		}
+		while (shadowKey.wasPressed()) {
+			sendAction(ShadowActionC2SPayload.ACTION_TOGGLE, false);
+		}
+		while (morphKey.wasPressed()) {
+			sendAction(ShadowActionC2SPayload.ACTION_CYCLE_MORPH, false);
+		}
+		boolean sprinting = client.options.sprintKey.isPressed();
+		if (sprinting != sprintPrev) {
+			sprintPrev = sprinting;
+			sendAction(ShadowActionC2SPayload.ACTION_SET_SPRINT, sprinting);
+		}
+		ShadowClientState.tick(client);
+		updatePerspective(client);
+		if (ShadowClientState.phase == ShadowPhase.ACTIVE) {
+			applyShadowMovement(client, client.player);
+		} else {
+			applyTransitionDepth(client, client.player);
+		}
 	}
 
 	private void sendAction(byte action, boolean flag) {
@@ -66,12 +81,28 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	}
 
 	/**
-	 * The owning client predicts its own player position. While shadowed, both the server and this
-	 * client sink to the shared shadow depth, so the camera follows the player underground.
+	 * First person is switched to third person while shadowed so the morph and the sinking body
+	 * stay visible, then restored when leaving the shadow form.
 	 */
-	private static void applyClientDepth(MinecraftClient client) {
-		ClientPlayerEntity player = client.player;
-		if (player == null || ShadowClientState.phase == ShadowPhase.NONE) {
+	private void updatePerspective(MinecraftClient client) {
+		GameOptions options = client.options;
+		if (ShadowClientState.phase != ShadowPhase.NONE) {
+			if (!this.perspectiveSwitched && options.getPerspective().isFirstPerson()) {
+				this.savedPerspective = options.getPerspective();
+				options.setPerspective(Perspective.THIRD_PERSON_BACK);
+				this.perspectiveSwitched = true;
+			}
+		} else if (this.perspectiveSwitched) {
+			options.setPerspective(this.savedPerspective);
+			this.perspectiveSwitched = false;
+		}
+	}
+
+	/**
+	 * Entering / exiting: the body follows the eased depth interpolation, X/Z stay still.
+	 */
+	private static void applyTransitionDepth(MinecraftClient client, ClientPlayerEntity player) {
+		if (ShadowClientState.phase == ShadowPhase.NONE) {
 			return;
 		}
 		double target = ShadowVeilState.shadowTargetY(
@@ -84,5 +115,48 @@ public final class ShadowVeilClient implements ClientModInitializer {
 		);
 		player.setPosition(player.getX(), target, player.getZ());
 		player.setVelocity(Vec3d.ZERO);
+	}
+
+	/**
+	 * Active shadow form: free flight through blocks. WASD moves, Space ascends, Shift descends,
+	 * holding sprint speeds the shadow up (the server drains extra stamina while sprint is held).
+	 */
+	private static void applyShadowMovement(MinecraftClient client, ClientPlayerEntity player) {
+		GameOptions options = client.options;
+		double forward = (options.forwardKey.isPressed() ? 1.0 : 0.0) - (options.backKey.isPressed() ? 1.0 : 0.0);
+		double strafe = (options.leftKey.isPressed() ? 1.0 : 0.0) - (options.rightKey.isPressed() ? 1.0 : 0.0);
+		double vertical = (options.jumpKey.isPressed() ? 1.0 : 0.0) - (options.sneakKey.isPressed() ? 1.0 : 0.0);
+		boolean sprint = options.sprintKey.isPressed();
+
+		double speed = sprint ? 0.5 : 0.28;
+		double sin = Math.sin(Math.toRadians(player.getYaw()));
+		double cos = Math.cos(Math.toRadians(player.getYaw()));
+		double vx = -sin * forward + cos * strafe;
+		double vz = cos * forward + sin * strafe;
+		double length = Math.sqrt(vx * vx + vz * vz);
+		if (length > 1.0E-4) {
+			vx = vx / length * speed;
+			vz = vz / length * speed;
+		}
+		double vy = vertical * 0.22 * (sprint ? 1.4 : 1.0);
+
+		World world = player.getEntityWorld();
+		double surface = ShadowVeilState.surfaceY(world, player.getX(), player.getZ());
+		double maxY = surface - 0.5;
+		double minY = (double) world.getBottomY() + 1.0;
+		double currentY = player.getY();
+		if (currentY + vy > maxY) {
+			vy = Math.max(0.0, maxY - currentY);
+		}
+		if (currentY + vy < minY) {
+			vy = Math.min(0.0, minY - currentY);
+		}
+		if (currentY > maxY) {
+			player.setPosition(player.getX(), maxY, player.getZ());
+		}
+
+		player.setVelocity(vx, vy, vz);
+		player.setOnGround(false);
+		player.fallDistance = 0.0F;
 	}
 }

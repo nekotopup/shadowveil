@@ -15,7 +15,7 @@
 
 	"shadowveil.hud.stamina": "Shadow Stamina %s%%",
 	"shadowveil.hud.morph": "Form: %s",
-	"shadowveil.hud.hint": "[V] Exit Shadow   [G] Change Form   [Ctrl] Shadow Sprint",
+	"shadowveil.hud.hint": "[WASD/Space/Shift] Move  [Ctrl] Shadow Sprint  [G] Change Form  [V] Exit",
 	"shadowveil.hud.low_stamina": "LOW STAMINA!",
 
 	"shadowveil.message.need_ground": "You must be standing on the ground to sink into the shadows.",

@@ -139,6 +139,11 @@ public final class ShadowManager {
 	 * Sinks the server side player to the shared shadow depth using the same easing as the client.
 	 */
 	private static void applyDepth(ServerPlayerEntity player, ServerState serverState, ShadowPhase phase) {
+		if (phase == ShadowPhase.ACTIVE) {
+			// While active, the owning client is free to fly around through blocks (noClip);
+			// the server follows the client's movement packets instead of pinning the depth.
+			return;
+		}
 		int elapsed = switch (phase) {
 			case ENTERING -> ShadowVeilState.ENTER_TICKS - serverState.transitionTicks;
 			case EXITING -> ShadowVeilState.EXIT_TICKS - serverState.transitionTicks;
