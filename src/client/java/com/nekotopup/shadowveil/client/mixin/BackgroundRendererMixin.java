@@ -22,16 +22,16 @@ public abstract class BackgroundRendererMixin {
 
 	/**
 	 * Shadow form: the normal fog stays at its regular distance (vision stays normal), the fog
-	 * color is only blended toward a dark purple-black so the black mist is visible from above.
+	 * color is only blended toward pure black so the black mist is visible from above.
 	 */
 	@Inject(method = "applyFogColor", at = @At("HEAD"), cancellable = true)
 	private static void shadowveil$darkFogColor(CallbackInfo ci) {
 		if (ShadowClientState.phase != ShadowPhase.NONE) {
-			float blend = ShadowClientState.phase == ShadowPhase.ACTIVE ? 0.7F : 0.45F;
+			float blend = ShadowClientState.phase == ShadowPhase.ACTIVE ? 0.85F : 0.5F;
 			RenderSystem.setShaderFogColor(
-				MathHelper.lerp(blend, red, 0.02F),
-				MathHelper.lerp(blend, green, 0.01F),
-				MathHelper.lerp(blend, blue, 0.04F),
+				MathHelper.lerp(blend, red, 0.0F),
+				MathHelper.lerp(blend, green, 0.0F),
+				MathHelper.lerp(blend, blue, 0.0F),
 				1.0F
 			);
 			ci.cancel();
