@@ -6,6 +6,7 @@ import com.nekotopup.shadowveil.ShadowVeilState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * Client side mirror of the local player's shadow state.
@@ -16,6 +17,10 @@ public final class ShadowClientState {
 	public static ShadowPhase phase = ShadowPhase.NONE;
 	public static int phaseTicks = 0;
 	public static double entryY = 0.0;
+	/** Camera position captured right before entering the shadow form. */
+	public static double camX = 0.0;
+	public static double camY = 0.0;
+	public static double camZ = 0.0;
 
 	private ShadowClientState() {
 	}
@@ -26,6 +31,10 @@ public final class ShadowClientState {
 		if (current != ShadowClientState.phase) {
 			if (current == ShadowPhase.ENTERING && player != null) {
 				ShadowClientState.entryY = player.getY();
+				Vec3d camPos = client.gameRenderer.getCamera().getPos();
+				ShadowClientState.camX = camPos.x;
+				ShadowClientState.camY = camPos.y;
+				ShadowClientState.camZ = camPos.z;
 			}
 			ShadowClientState.phase = current;
 			ShadowClientState.phaseTicks = 0;
@@ -59,5 +68,8 @@ public final class ShadowClientState {
 		phase = ShadowPhase.NONE;
 		phaseTicks = 0;
 		entryY = 0.0;
+		camX = 0.0;
+		camY = 0.0;
+		camZ = 0.0;
 	}
 }
