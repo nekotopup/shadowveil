@@ -2,6 +2,7 @@ package com.nekotopup.shadowveil.client.mixin;
 
 import com.nekotopup.shadowveil.ShadowPhase;
 import com.nekotopup.shadowveil.client.ShadowClientState;
+import net.minecraft.client.input.Input;
 import net.minecraft.client.input.KeyboardInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,9 +18,10 @@ public abstract class KeyboardInputMixin {
 	@Inject(method = "tick", at = @At("TAIL"))
 	private void shadowveil$clearInput(boolean slowDown, float slowDownFactor, CallbackInfo ci) {
 		if (ShadowClientState.phase != ShadowPhase.NONE) {
-			this.movementForward = 0.0F;
-			this.movementSideways = 0.0F;
-			this.jumping = false;
+			Input input = (Input) (Object) this;
+			input.movementForward = 0.0F;
+			input.movementSideways = 0.0F;
+			input.jumping = false;
 		}
 	}
 }
