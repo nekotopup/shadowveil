@@ -29,17 +29,6 @@ public final class ShadowHud {
 		int width = context.getScaledWindowWidth();
 		int height = context.getScaledWindowHeight();
 
-		if (phase != ShadowPhase.NONE) {
-			// Light edge vignette only: the world stays clearly visible from above.
-			float intensity = phase == ShadowPhase.ACTIVE ? 0.5F : 0.35F;
-			int edge = (int) (intensity * 255.0F) << 24;
-			int side = (int) (intensity * 140.0F) << 24;
-			context.fillGradient(0, 0, width, 24, edge, 0);
-			context.fillGradient(0, height - 24, width, height, 0, edge);
-			context.fill(0, 0, 3, height, side);
-			context.fill(width - 3, 0, width, height, side);
-		}
-
 		float stamina = ShadowClientState.stamina;
 		if (phase != ShadowPhase.NONE || stamina < ShadowVeilState.MAX_STAMINA - 0.5F) {
 			if (phase != ShadowPhase.NONE) {
