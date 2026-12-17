@@ -102,7 +102,7 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	/**
 	 * Entering / exiting: the body follows the eased depth interpolation, X/Z stay still.
 	 * Entering goes from the entry height to entryY - 1; exiting goes from wherever the shadow
-	 * currently is back to entryY.
+	 * currently is back to entryY. Both use the recorded entry Y only, never the heightmap.
 	 */
 	private static void applyTransitionDepth(MinecraftClient client, ClientPlayerEntity player) {
 		if (ShadowClientState.phase == ShadowPhase.NONE) {
@@ -115,7 +115,7 @@ public final class ShadowVeilClient implements ClientModInitializer {
 			);
 			target = MathHelper.lerp(progress, ShadowClientState.exitStartY, ShadowClientState.entryY);
 		} else {
-			double deep = ShadowVeilState.shadowY(player.getEntityWorld(), ShadowClientState.entryY, player.getX(), player.getZ());
+			double deep = ShadowVeilState.shadowY(ShadowClientState.entryY);
 			float progress = ShadowVeilState.easeOutQuad(
 				ShadowVeilState.enterProgress(ShadowClientState.phaseTicks, ShadowVeilState.ENTER_TICKS)
 			);
@@ -126,9 +126,9 @@ public final class ShadowVeilClient implements ClientModInitializer {
 	}
 
 	/**
-	 * Active shadow form: WASD moves horizontally through blocks while the body stays exactly one
-	 * block below the standing surface of the current column (it can never sink deeper).
-	 * Holding sprint speeds the shadow up (the server drains extra stamina while sprint is held).
+	 * Active shadow form: WASD moves horizontally through blocks while the body stays at the fixed
+	 * shadow Y (exactly one block below where the player stood when entering). Holding sprint
+	 * speeds the shadow up (the server drains extra stamina while sprint is held).
 	 */
 	private static void applyShadowMovement(MinecraftClient client, ClientPlayerEntity player) {
 		GameOptions options = client.options;
@@ -147,10 +147,7 @@ public final class ShadowVeilClient implements ClientModInitializer {
 			vz = vz / length * speed;
 		}
 
-		World world = player.getEntityWorld();
-		double targetY = ShadowVeilState.surfaceY(world, player.getX(), player.getZ()) - ShadowVeilState.SHADOW_DEPTH;
-		double y = MathHelper.lerp(0.35, player.getY(), targetY);
-		player.setPosition(player.getX(), y, player.getZ());
+		player.setPosition(player.getX(), ShadowVeilState.shadowY(ShadowClientState.entryY), player.getZ());
 		player.setVelocity(vx, 0.0, vz);
 		player.setOnGround(false);
 		player.fallDistance = 0.0F;

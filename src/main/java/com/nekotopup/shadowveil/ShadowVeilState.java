@@ -2,8 +2,6 @@ package com.nekotopup.shadowveil;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.World;
 
 /**
  * Shared constants and helpers used by both the server and the client.
@@ -20,6 +18,7 @@ public final class ShadowVeilState {
 	public static final float PASSIVE_DRAIN = 0.1F;
 	public static final float SPRINT_DRAIN = 0.35F;
 	public static final float REGEN_PER_TICK = 0.5F;
+	/** The shadow body sits exactly this many blocks below the Y the player stood on when entering. */
 	public static final double SHADOW_DEPTH = 1.0;
 
 	private ShadowVeilState() {
@@ -38,20 +37,11 @@ public final class ShadowVeilState {
 	}
 
 	/**
-	 * @return the standing Y of the highest motion blocking block (leaves ignored) in the column
+	 * @return the shadow body Y: exactly one block below the Y the player stood on when entering.
+	 *         No heightmap or terrain lookup is involved, so it can never drift to the surface or bedrock.
 	 */
-	public static double surfaceY(World world, double x, double z) {
-		int top = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, MathHelper.floor(x), MathHelper.floor(z));
-		double clampedTop = Math.min((double) top, (double) world.getTopY() - 1.0);
-		return Math.max((double) world.getBottomY() + 1.0, clampedTop);
-	}
-
-	/**
-	 * @return the target Y while inside the shadow form: exactly one block below where the player
-	 *         was standing when entering (never clamped toward bedrock)
-	 */
-	public static double shadowY(World world, double startY, double x, double z) {
-		return startY - SHADOW_DEPTH;
+	public static double shadowY(double entryY) {
+		return entryY - SHADOW_DEPTH;
 	}
 
 	public static float enterProgress(int elapsedTicks, int totalTicks) {
@@ -66,18 +56,5 @@ public final class ShadowVeilState {
 	public static float easeInQuad(float progress) {
 		float clamped = MathHelper.clamp(progress, 0.0F, 1.0F);
 		return clamped * clamped;
-	}
-
-	/**
-	 * Interpolated depth used by both sides so the owning client and the server sink in sync.
-	 */
-	public static double shadowTargetY(World world, double entryY, double x, double z, ShadowPhase phase, int elapsedTicks) {
-		double deep = shadowY(world, entryY, x, z);
-		return switch (phase) {
-			case ENTERING -> MathHelper.lerp(easeOutQuad(enterProgress(elapsedTicks, ENTER_TICKS)), entryY, deep);
-			case ACTIVE -> deep;
-			case EXITING -> MathHelper.lerp(easeInQuad(enterProgress(elapsedTicks, EXIT_TICKS)), deep, entryY);
-			default -> entryY;
-		};
 	}
 }

@@ -140,21 +140,19 @@ public final class ShadowManager {
 	 * Sinks the server side player to the shared shadow depth using the same easing as the client.
 	 */
 	private static void applyDepth(ServerPlayerEntity player, ServerState serverState, ShadowPhase phase) {
+		double deep = ShadowVeilState.shadowY(serverState.entryY);
 		double target;
 		if (phase == ShadowPhase.ACTIVE) {
-			// The body stays exactly one block below the standing surface of the current column,
-			// never deeper. The client drives horizontal movement and sends it in move packets.
-			target = ShadowVeilState.surfaceY(player.getServerWorld(), player.getX(), player.getZ()) - ShadowVeilState.SHADOW_DEPTH;
+			// Exactly one block below where the player stood when entering; never deeper.
+			target = deep;
 		} else if (phase == ShadowPhase.EXITING) {
 			int elapsed = ShadowVeilState.EXIT_TICKS - serverState.transitionTicks;
 			float progress = ShadowVeilState.easeInQuad(ShadowVeilState.enterProgress(elapsed, ShadowVeilState.EXIT_TICKS));
-			double startY = serverState.exitStartY;
-			target = net.minecraft.util.math.MathHelper.lerp(progress, startY, serverState.entryY);
+			target = MathHelper.lerp(progress, serverState.exitStartY, serverState.entryY);
 		} else if (phase == ShadowPhase.ENTERING) {
 			int elapsed = ShadowVeilState.ENTER_TICKS - serverState.transitionTicks;
 			float progress = ShadowVeilState.easeOutQuad(ShadowVeilState.enterProgress(elapsed, ShadowVeilState.ENTER_TICKS));
-			double deep = ShadowVeilState.shadowY(player.getServerWorld(), serverState.entryY, player.getX(), player.getZ());
-			target = net.minecraft.util.math.MathHelper.lerp(progress, serverState.entryY, deep);
+			target = MathHelper.lerp(progress, serverState.entryY, deep);
 		} else {
 			return;
 		}
