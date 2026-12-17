@@ -56,10 +56,11 @@ public final class ShadowOrbs {
 		if (entity.getType() == EntityType.ARMOR_STAND) {
 			return;
 		}
-		spawnOrbAt(entity.getServerWorld(), entity.getX(), entity.getY() + 0.6, entity.getZ());
-		entity.getServerWorld().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.6F, 0.5F);
-		entity.getServerWorld().spawnParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 1.0, entity.getZ(), 25, 0.45, 0.6, 0.45, 0.04);
-		entity.getServerWorld().spawnParticles(ParticleTypes.LARGE_SMOKE, entity.getX(), entity.getY() + 1.0, entity.getZ(), 10, 0.4, 0.5, 0.4, 0.03);
+		ServerWorld world = (ServerWorld) entity.getEntityWorld();
+		spawnOrbAt(world, entity.getX(), entity.getY() + 0.6, entity.getZ());
+		world.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.6F, 0.5F);
+		world.spawnParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 1.0, entity.getZ(), 25, 0.45, 0.6, 0.45, 0.04);
+		world.spawnParticles(ParticleTypes.LARGE_SMOKE, entity.getX(), entity.getY() + 1.0, entity.getZ(), 10, 0.4, 0.5, 0.4, 0.03);
 		player.sendMessage(Text.translatable("shadowveil.message.shadow_orb_spawned").formatted(Formatting.DARK_PURPLE), true);
 	}
 
@@ -103,7 +104,7 @@ public final class ShadowOrbs {
 			return 0;
 		}
 		ServerWorld world = player.getServerWorld();
-		double radius = ShadowSkills.getAbsorbRadius(ShadowVeilState.getSkillLevel(player));
+		double radius = ShadowSkills.getAbsorbRadius(ShadowVeilState.getSkillLevel(player, ShadowSkills.RESONANCE));
 		double radiusSquared = radius * radius;
 		int absorbed = 0;
 		Iterator<Map.Entry<UUID, Orb>> iterator = ORBS.entrySet().iterator();
@@ -137,7 +138,7 @@ public final class ShadowOrbs {
 	}
 
 	public static boolean hasOrbNear(ServerPlayerEntity player) {
-		double radius = ShadowSkills.getAbsorbRadius(ShadowVeilState.getSkillLevel(player));
+		double radius = ShadowSkills.getAbsorbRadius(ShadowVeilState.getSkillLevel(player, ShadowSkills.RESONANCE));
 		double radiusSquared = radius * radius;
 		for (Orb orb : ORBS.values()) {
 			double dx = player.getX() - orb.x;
