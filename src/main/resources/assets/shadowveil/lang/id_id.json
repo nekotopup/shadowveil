@@ -15,7 +15,7 @@
 
 	"shadowveil.hud.stamina": "Stamina Bayangan %s%%",
 	"shadowveil.hud.morph": "Bentuk: %s",
-	"shadowveil.hud.hint": "[WASD/Space/Shift] Gerak  [Ctrl] Lari Bayangan  [G] Ganti Bentuk  [V] Keluar",
+	"shadowveil.hud.hint": "[WASD] Gerak  [Ctrl] Lari Bayangan  [G] Ganti Bentuk  [V] Keluar",
 	"shadowveil.hud.low_stamina": "STAMINA HABIS!",
 
 	"shadowveil.message.need_ground": "Kamu harus berdiri di atas tanah untuk tenggelam ke dalam bayangan.",

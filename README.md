@@ -7,7 +7,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1** yang membawa pemain masuk ke **Mode B
 - **Mode Bayangan (Shadow Form)** — tekan `V` saat berdiri di atas tanah. Pemain tenggelam **1 blok** ke bawah permukaan dengan animasi khusus, partikel asap/tinta, dan suara.
 - **Kamera Third Person** — saat masuk Mode Bayangan dari first person, kamera otomatis pindah ke third person (belakang) supaya morph dan tubuh yang tenggelam terlihat; saat keluar otomatis kembali ke first person. Collision kamera di-skip selama shadowed.
 - **Efek Kabut & Penglihatan Normal** — jarak kabut vanilla tidak diubah, hanya warnanya yang digelapkan ke hitam-ungu sehingga kabut terlihat dari atas. Tanpa vignette HUD.
-- **Gerak Bebas** — di Mode Bayangan: `WASD` gerak horizontal, `Space` naik, `Shift` turun, `Ctrl` mempercepat (Shadow Sprint, stamina lebih cepat habis).
+- **Gerak Horizontal** — di Mode Bayangan: `WASD` bergerak menembus blok, `Ctrl` mempercepat (Shadow Sprint, stamina lebih cepat habis). Posisi tubuh selalu tepat **1 blok di bawah permukaan** kolom tempat pemain berada (tidak bisa menyelam lebih dalam).
 - **Animasi Masuk & Keluar** — saat masuk pemain tenggelam 1 blok perlahan dengan easing; saat keluar pemain naik kembali ke permukaan dengan animasi terbalik.
 - **Morph / Ganti Bentuk** — tekan `G` saat berada di Mode Bayangan untuk berganti wujud:
   - **Bayangan** — siluet pemain gelap transparan

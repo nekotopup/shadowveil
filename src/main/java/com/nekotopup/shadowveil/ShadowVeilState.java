@@ -47,11 +47,11 @@ public final class ShadowVeilState {
 	}
 
 	/**
-	 * @return the target Y while inside the shadow form: exactly one block below the entry position
+	 * @return the target Y while inside the shadow form: exactly one block below where the player
+	 *         was standing when entering (never clamped toward bedrock)
 	 */
 	public static double shadowY(World world, double startY, double x, double z) {
-		double minimum = (double) world.getBottomY() + 1.0;
-		return Math.max(minimum, startY - SHADOW_DEPTH);
+		return startY - SHADOW_DEPTH;
 	}
 
 	public static float enterProgress(int elapsedTicks, int totalTicks) {

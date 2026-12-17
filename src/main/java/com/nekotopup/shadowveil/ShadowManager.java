@@ -45,6 +45,7 @@ public final class ShadowManager {
 		double entryX;
 		double entryY;
 		double entryZ;
+		double exitStartY;
 		double lastX;
 		double lastZ;
 		boolean hasLast = false;
@@ -74,9 +75,8 @@ public final class ShadowManager {
 						serverState.transitionTicks = 0;
 						setPhase(player, ShadowPhase.ACTIVE);
 						ServerWorld world = player.getServerWorld();
-						world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_SCULK_CATALYST_BLOOM, SoundCategory.PLAYERS, 0.55F, 0.55F);
-						world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.5F, 0.7F);
-						world.spawnParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 0.6, player.getZ(), 14, 0.45, 0.45, 0.45, 0.02);
+						world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_PORTAL_TRAVEL, SoundCategory.PLAYERS, 0.5F, 0.6F);
+						spawnBlackSmoke(world, player.getX(), player.getY() + 0.7, player.getZ(), 30, 0.5, 0.5, 0.5, 0.03);
 					}
 				}
 				case EXITING -> {
@@ -123,15 +123,16 @@ public final class ShadowManager {
 			return;
 		}
 		ServerWorld world = player.getServerWorld();
-		if (player.age % 8 == 0) {
-			world.spawnParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 0.8, player.getZ(), 1, 0.5, 0.5, 0.5, 0.01);
-			world.spawnParticles(ParticleTypes.ASH, player.getX(), player.getY() + 0.8, player.getZ(), 1, 0.6, 0.5, 0.6, 0.01);
+		if (player.age % 5 == 0) {
+			// Pure black smoke haze around the shadow form (no soul/spirit particles).
+			world.spawnParticles(ParticleTypes.SMOKE, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.45, 0.45, 0.45, 0.01);
+			world.spawnParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + 0.7, player.getZ(), 1, 0.35, 0.35, 0.35, 0.005);
 		}
 		if (serverState.shadowSprinting && player.age % 40 == 0) {
-			world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 0.5F, 1.0F);
+			world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_PORTAL_AMBIENT, SoundCategory.PLAYERS, 0.35F, 0.6F);
 		}
 		if (player.age % 100 == 0) {
-			world.playSound(null, player.getX(), player.getY(), player.getZ(), ambientSound(ShadowVeilState.getMorph(player)), SoundCategory.PLAYERS, 0.35F, 0.6F);
+			world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_PORTAL_AMBIENT, SoundCategory.PLAYERS, 0.3F, 0.7F);
 		}
 	}
 
@@ -139,25 +140,24 @@ public final class ShadowManager {
 	 * Sinks the server side player to the shared shadow depth using the same easing as the client.
 	 */
 	private static void applyDepth(ServerPlayerEntity player, ServerState serverState, ShadowPhase phase) {
+		double target;
 		if (phase == ShadowPhase.ACTIVE) {
-			// While active, the owning client is free to fly around through blocks (noClip);
-			// the server follows the client's movement packets instead of pinning the depth.
+			// The body stays exactly one block below the standing surface of the current column,
+			// never deeper. The client drives horizontal movement and sends it in move packets.
+			target = ShadowVeilState.surfaceY(player.getServerWorld(), player.getX(), player.getZ()) - ShadowVeilState.SHADOW_DEPTH;
+		} else if (phase == ShadowPhase.EXITING) {
+			int elapsed = ShadowVeilState.EXIT_TICKS - serverState.transitionTicks;
+			float progress = ShadowVeilState.easeInQuad(ShadowVeilState.enterProgress(elapsed, ShadowVeilState.EXIT_TICKS));
+			double startY = serverState.exitStartY;
+			target = net.minecraft.util.math.MathHelper.lerp(progress, startY, serverState.entryY);
+		} else if (phase == ShadowPhase.ENTERING) {
+			int elapsed = ShadowVeilState.ENTER_TICKS - serverState.transitionTicks;
+			float progress = ShadowVeilState.easeOutQuad(ShadowVeilState.enterProgress(elapsed, ShadowVeilState.ENTER_TICKS));
+			double deep = ShadowVeilState.shadowY(player.getServerWorld(), serverState.entryY, player.getX(), player.getZ());
+			target = net.minecraft.util.math.MathHelper.lerp(progress, serverState.entryY, deep);
+		} else {
 			return;
 		}
-		int elapsed = switch (phase) {
-			case ENTERING -> ShadowVeilState.ENTER_TICKS - serverState.transitionTicks;
-			case EXITING -> ShadowVeilState.EXIT_TICKS - serverState.transitionTicks;
-			case ACTIVE -> ShadowVeilState.ENTER_TICKS;
-			default -> 0;
-		};
-		double target = ShadowVeilState.shadowTargetY(
-			player.getServerWorld(),
-			serverState.entryY,
-			player.getX(),
-			player.getZ(),
-			phase,
-			elapsed
-		);
 		player.setPosition(player.getX(), target, player.getZ());
 	}
 
@@ -222,9 +222,8 @@ public final class ShadowManager {
 		double x = player.getX();
 		double y = player.getY();
 		double z = player.getZ();
-		world.playSound(null, x, y, z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.7F, 0.5F);
-		world.spawnParticles(ParticleTypes.SQUID_INK, x, y + 0.5, z, 30, 0.45, 0.5, 0.45, 0.05);
-		world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, y + 0.8, z, 20, 0.5, 0.8, 0.5, 0.05);
+		world.playSound(null, x, y, z, SoundEvents.BLOCK_PORTAL_TRIGGER, SoundCategory.PLAYERS, 0.5F, 0.5F);
+		spawnBlackSmoke(world, x, y + 0.6, z, 36, 0.5, 0.6, 0.5, 0.05);
 		player.sendMessage(
 			Text.translatable(dive ? "shadowveil.message.dive" : "shadowveil.message.entering").formatted(Formatting.LIGHT_PURPLE),
 			true
@@ -238,14 +237,15 @@ public final class ShadowManager {
 			return false;
 		}
 		serverState.transitionTicks = ShadowVeilState.EXIT_TICKS;
+		serverState.exitStartY = player.getY();
 		serverState.shadowSprinting = false;
 		serverState.diveCooldown = forced ? ShadowVeilState.EXHAUSTED_COOLDOWN : ShadowVeilState.EXIT_COOLDOWN;
 		serverState.syncDirty = true;
 		setPhase(player, ShadowPhase.EXITING);
 		keepShadowState(player);
 		ServerWorld world = player.getServerWorld();
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_SHULKER_CLOSE, SoundCategory.PLAYERS, 0.7F, 0.6F);
-		world.spawnParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY() + 0.6, player.getZ(), 18, 0.4, 0.5, 0.4, 0.04);
+		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_PORTAL_TRAVEL, SoundCategory.PLAYERS, 0.5F, 0.7F);
+		spawnBlackSmoke(world, player.getX(), player.getY() + 0.6, player.getZ(), 24, 0.45, 0.5, 0.45, 0.04);
 		player.sendMessage(
 			Text.translatable(forced ? "shadowveil.message.stamina_depleted" : "shadowveil.message.exiting")
 				.formatted(forced ? Formatting.RED : Formatting.LIGHT_PURPLE),
@@ -269,9 +269,8 @@ public final class ShadowManager {
 		if (!world.isSpaceEmpty(player, player.getBoundingBox())) {
 			player.setPosition(player.getX(), findSafeYAbove(player), player.getZ());
 		}
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.6F, 1.2F);
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_BAT_TAKEOFF, SoundCategory.PLAYERS, 0.4F, 1.0F);
-		world.spawnParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + 0.5, player.getZ(), 20, 0.45, 0.4, 0.45, 0.04);
+		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_PORTAL_TRIGGER, SoundCategory.PLAYERS, 0.45F, 1.3F);
+		spawnBlackSmoke(world, player.getX(), player.getY() + 0.6, player.getZ(), 28, 0.45, 0.5, 0.45, 0.04);
 		player.sendMessage(Text.translatable("shadowveil.message.exited").formatted(Formatting.GRAY), true);
 	}
 
@@ -323,7 +322,7 @@ public final class ShadowManager {
 		((ShadowPlayer) player).shadowveil$setMorph(morph);
 		ServerWorld world = player.getServerWorld();
 		world.playSound(null, player.getX(), player.getY(), player.getZ(), morphSound(morph), SoundCategory.PLAYERS, 0.6F, 1.0F);
-		world.spawnParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 0.9, player.getZ(), 25, 0.5, 0.8, 0.5, 0.04);
+		spawnBlackSmoke(world, player.getX(), player.getY() + 0.9, player.getZ(), 24, 0.5, 0.6, 0.5, 0.04);
 		player.sendMessage(
 			Text.translatable("shadowveil.message.morph_changed", Text.translatable(morph.getTranslationKey())).formatted(Formatting.LIGHT_PURPLE),
 			true
@@ -332,20 +331,19 @@ public final class ShadowManager {
 
 	private static SoundEvent morphSound(MorphType morph) {
 		return switch (morph) {
-			case BAT -> SoundEvents.ENTITY_BAT_AMBIENT;
+			case BAT -> SoundEvents.ENTITY_PHANTOM_FLAP;
 			case SPIDER -> SoundEvents.ENTITY_SPIDER_AMBIENT;
-			case ENDERMAN -> SoundEvents.ENTITY_ENDERMAN_AMBIENT;
-			default -> SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE;
+			case ENDERMAN -> SoundEvents.ENTITY_ENDERMAN_TELEPORT;
+			default -> SoundEvents.BLOCK_PORTAL_TRAVEL;
 		};
 	}
 
-	private static SoundEvent ambientSound(MorphType morph) {
-		return switch (morph) {
-			case BAT -> SoundEvents.ENTITY_BAT_AMBIENT;
-			case SPIDER -> SoundEvents.ENTITY_SPIDER_AMBIENT;
-			case ENDERMAN -> SoundEvents.ENTITY_ENDERMAN_AMBIENT;
-			default -> SoundEvents.BLOCK_SCULK_CHARGE;
-		};
+	/**
+	 * Pure black haze for the shadow form: vanilla smoke particles only.
+	 */
+	private static void spawnBlackSmoke(ServerWorld world, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+		world.spawnParticles(ParticleTypes.SMOKE, x, y, z, count, dx, dy, dz, speed);
+		world.spawnParticles(ParticleTypes.LARGE_SMOKE, x, y, z, Math.max(1, count / 3), dx * 0.8, dy * 0.8, dz * 0.8, speed * 0.7);
 	}
 
 	private static void clearMobTargets(ServerPlayerEntity player) {

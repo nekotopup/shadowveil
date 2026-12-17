@@ -15,6 +15,7 @@ import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.lwjgl.glfw.GLFW;
@@ -100,32 +101,39 @@ public final class ShadowVeilClient implements ClientModInitializer {
 
 	/**
 	 * Entering / exiting: the body follows the eased depth interpolation, X/Z stay still.
+	 * Entering goes from the entry height to entryY - 1; exiting goes from wherever the shadow
+	 * currently is back to entryY.
 	 */
 	private static void applyTransitionDepth(MinecraftClient client, ClientPlayerEntity player) {
 		if (ShadowClientState.phase == ShadowPhase.NONE) {
 			return;
 		}
-		double target = ShadowVeilState.shadowTargetY(
-			player.getEntityWorld(),
-			ShadowClientState.entryY,
-			player.getX(),
-			player.getZ(),
-			ShadowClientState.phase,
-			ShadowClientState.phaseTicks
-		);
+		double target;
+		if (ShadowClientState.phase == ShadowPhase.EXITING) {
+			float progress = ShadowVeilState.easeInQuad(
+				ShadowVeilState.enterProgress(ShadowClientState.phaseTicks, ShadowVeilState.EXIT_TICKS)
+			);
+			target = MathHelper.lerp(progress, ShadowClientState.exitStartY, ShadowClientState.entryY);
+		} else {
+			double deep = ShadowVeilState.shadowY(player.getEntityWorld(), ShadowClientState.entryY, player.getX(), player.getZ());
+			float progress = ShadowVeilState.easeOutQuad(
+				ShadowVeilState.enterProgress(ShadowClientState.phaseTicks, ShadowVeilState.ENTER_TICKS)
+			);
+			target = MathHelper.lerp(progress, ShadowClientState.entryY, deep);
+		}
 		player.setPosition(player.getX(), target, player.getZ());
 		player.setVelocity(Vec3d.ZERO);
 	}
 
 	/**
-	 * Active shadow form: free flight through blocks. WASD moves, Space ascends, Shift descends,
-	 * holding sprint speeds the shadow up (the server drains extra stamina while sprint is held).
+	 * Active shadow form: WASD moves horizontally through blocks while the body stays exactly one
+	 * block below the standing surface of the current column (it can never sink deeper).
+	 * Holding sprint speeds the shadow up (the server drains extra stamina while sprint is held).
 	 */
 	private static void applyShadowMovement(MinecraftClient client, ClientPlayerEntity player) {
 		GameOptions options = client.options;
 		double forward = (options.forwardKey.isPressed() ? 1.0 : 0.0) - (options.backKey.isPressed() ? 1.0 : 0.0);
 		double strafe = (options.leftKey.isPressed() ? 1.0 : 0.0) - (options.rightKey.isPressed() ? 1.0 : 0.0);
-		double vertical = (options.jumpKey.isPressed() ? 1.0 : 0.0) - (options.sneakKey.isPressed() ? 1.0 : 0.0);
 		boolean sprint = options.sprintKey.isPressed();
 
 		double speed = sprint ? 0.5 : 0.28;
@@ -138,24 +146,12 @@ public final class ShadowVeilClient implements ClientModInitializer {
 			vx = vx / length * speed;
 			vz = vz / length * speed;
 		}
-		double vy = vertical * 0.22 * (sprint ? 1.4 : 1.0);
 
 		World world = player.getEntityWorld();
-		double surface = ShadowVeilState.surfaceY(world, player.getX(), player.getZ());
-		double maxY = surface - 0.5;
-		double minY = (double) world.getBottomY() + 1.0;
-		double currentY = player.getY();
-		if (currentY + vy > maxY) {
-			vy = Math.max(0.0, maxY - currentY);
-		}
-		if (currentY + vy < minY) {
-			vy = Math.min(0.0, minY - currentY);
-		}
-		if (currentY > maxY) {
-			player.setPosition(player.getX(), maxY, player.getZ());
-		}
-
-		player.setVelocity(vx, vy, vz);
+		double targetY = ShadowVeilState.surfaceY(world, player.getX(), player.getZ()) - ShadowVeilState.SHADOW_DEPTH;
+		double y = MathHelper.lerp(0.35, player.getY(), targetY);
+		player.setPosition(player.getX(), y, player.getZ());
+		player.setVelocity(vx, 0.0, vz);
 		player.setOnGround(false);
 		player.fallDistance = 0.0F;
 	}

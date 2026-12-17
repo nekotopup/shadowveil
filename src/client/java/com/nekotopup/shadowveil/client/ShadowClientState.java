@@ -16,6 +16,7 @@ public final class ShadowClientState {
 	public static ShadowPhase phase = ShadowPhase.NONE;
 	public static int phaseTicks = 0;
 	public static double entryY = 0.0;
+	public static double exitStartY = 0.0;
 
 	private ShadowClientState() {
 	}
@@ -26,6 +27,9 @@ public final class ShadowClientState {
 		if (current != ShadowClientState.phase) {
 			if (current == ShadowPhase.ENTERING && player != null) {
 				ShadowClientState.entryY = player.getY();
+			}
+			if (current == ShadowPhase.EXITING && player != null) {
+				ShadowClientState.exitStartY = player.getY();
 			}
 			ShadowClientState.phase = current;
 			ShadowClientState.phaseTicks = 0;
@@ -59,5 +63,6 @@ public final class ShadowClientState {
 		phase = ShadowPhase.NONE;
 		phaseTicks = 0;
 		entryY = 0.0;
+		exitStartY = 0.0;
 	}
 }
