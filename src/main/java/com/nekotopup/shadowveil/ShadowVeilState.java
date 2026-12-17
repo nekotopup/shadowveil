@@ -20,7 +20,7 @@ public final class ShadowVeilState {
 	public static final float PASSIVE_DRAIN = 0.1F;
 	public static final float SPRINT_DRAIN = 0.35F;
 	public static final float REGEN_PER_TICK = 0.5F;
-	public static final double SHADOW_DEPTH = 8.0;
+	public static final double SHADOW_DEPTH = 1.0;
 
 	private ShadowVeilState() {
 	}
@@ -47,13 +47,11 @@ public final class ShadowVeilState {
 	}
 
 	/**
-	 * @return the target Y while inside the shadow form, always below the starting position
+	 * @return the target Y while inside the shadow form: exactly one block below the entry position
 	 */
 	public static double shadowY(World world, double startY, double x, double z) {
-		double surface = surfaceY(world, x, z);
-		double target = Math.min(startY - 3.0, surface - SHADOW_DEPTH);
-		double minimum = (double) world.getBottomY() + 3.0;
-		return Math.max(minimum, target);
+		double minimum = (double) world.getBottomY() + 1.0;
+		return Math.max(minimum, startY - SHADOW_DEPTH);
 	}
 
 	public static float enterProgress(int elapsedTicks, int totalTicks) {
