@@ -54,6 +54,17 @@ public abstract class BackgroundRendererMixin {
 	}
 
 	/**
+	 * Every fog color refresh (sky, terrain, clouds) becomes pure black while shadowed.
+	 */
+	@Inject(method = "applyFogColor", at = @At("HEAD"), cancellable = true)
+	private static void shadowveil$blackFogColor(CallbackInfo ci) {
+		if (ShadowClientState.phase != ShadowPhase.NONE) {
+			RenderSystem.setShaderFogColor(0.0F, 0.0F, 0.0F, 1.0F);
+			ci.cancel();
+		}
+	}
+
+	/**
 	 * Forces a pitch black clear color (sky) while shadowed.
 	 */
 	@Inject(method = "render", at = @At("TAIL"))

@@ -8,8 +8,7 @@
 		"GameRendererMixin",
 		"InGameHudMixin",
 		"KeyboardInputMixin",
-		"PlayerEntityRendererMixin",
-		"WorldRendererMixin"
+		"PlayerEntityRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
