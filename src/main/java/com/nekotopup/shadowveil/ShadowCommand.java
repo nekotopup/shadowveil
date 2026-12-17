@@ -141,7 +141,7 @@ public final class ShadowCommand {
 		ShadowManager.setAutoDive(player, value);
 		source.sendFeedback(() -> Text.translatable(
 			"shadowveil.message.command.auto",
-			Text.translatable(value.getBoolean() ? "shadowveil.message.command.auto_on" : "shadowveil.message.command.auto_off")
+			Text.translatable(value ? "shadowveil.message.command.auto_on" : "shadowveil.message.command.auto_off")
 		).formatted(Formatting.AQUA), false);
 		return 1;
 	}

@@ -100,6 +100,10 @@ public final class ShadowManager {
 		}
 	}
 
+	public static void setPhase(ServerPlayerEntity player, ShadowPhase phase) {
+		((ShadowPlayer) player).shadowveil$setPhase(phase);
+	}
+
 	private static void keepShadowState(ServerPlayerEntity player) {
 		player.noClip = true;
 		player.setNoGravity(true);
